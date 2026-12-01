@@ -233,6 +233,25 @@ describe('KeyboardService', () => {
       expect(log).toEqual(['j', 'g g']);
     });
 
+    test('disable() cancels a pending shortcut', () => {
+      vi.stubGlobal('document', {
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      });
+      const { service, log, reg } = setup();
+      reg('g');
+      reg('g g');
+      press(service, 'g');
+      service.disable();
+      expect(service.sequence.get()).toEqual([]);
+      vi.runAllTimers();
+      expect(log).toEqual([]);
+      service.enable();
+      press(service, 'g');
+      press(service, 'g');
+      expect(log).toEqual(['g g']);
+    });
+
     test('works across case-sensitive and case-insensitive registrations', () => {
       const { service, log, reg } = setup();
       reg('g', { caseSensitive: true });

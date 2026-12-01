@@ -117,8 +117,10 @@ export class KeyboardService {
     document.addEventListener('keydown', this.handleKey);
   }
 
+  /** Stop listening to keys and cancel the pending sequence, if any. */
   disable() {
     document.removeEventListener('keydown', this.handleKey);
+    this.reset();
   }
 
   /**

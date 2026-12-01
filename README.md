@@ -113,6 +113,8 @@ This is a helper script for Violentmonkey.
    // or `service.reset()` with a `KeyboardService` instance
    ```
 
+   `disable()` also cancels the pending sequence.
+
 1. Handle keys with custom listeners (e.g. use with text editor like TinyMCE):
 
    ```js
