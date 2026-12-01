@@ -104,6 +104,15 @@ This is a helper script for Violentmonkey.
    });
    ```
 
+   A pending sequence can be cancelled without firing anything with `reset()`, e.g. when the page loses focus or navigates:
+
+   ```js
+   import { reset } from '@violentmonkey/shortcut';
+
+   window.addEventListener('blur', reset);
+   // or `service.reset()` with a `KeyboardService` instance
+   ```
+
 1. Handle keys with custom listeners (e.g. use with text editor like TinyMCE):
 
    ```js

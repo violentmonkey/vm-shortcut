@@ -121,6 +121,15 @@ export class KeyboardService {
     document.removeEventListener('keydown', this.handleKey);
   }
 
+  /**
+   * Cancel the pending key sequence, if any, without firing a shortcut.
+   * Useful when the pending state should not outlive a UI change, e.g. on
+   * blur or navigation, especially with `sequenceTimeout: Infinity`.
+   */
+  reset() {
+    this._reset();
+  }
+
   register(
     key: string,
     callback: () => void,
@@ -296,5 +305,6 @@ export const register = (...args: Parameters<KeyboardService['register']>) =>
   getService().register(...args);
 export const enable = () => getService().enable();
 export const disable = () => getService().disable();
+export const reset = () => getService().reset();
 export const handleKey = (...args: Parameters<KeyboardService['handleKey']>) =>
   getService().handleKey(...args);

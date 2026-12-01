@@ -213,6 +213,26 @@ describe('KeyboardService', () => {
       expect(log).toEqual([]);
     });
 
+    test('reset() cancels a pending shortcut without firing it', () => {
+      const { service, log, reg } = setup();
+      reg('g', { sequenceTimeout: Infinity });
+      reg('g g');
+      reg('j');
+      press(service, 'g');
+      expect(service.sequence.get()).toEqual(['i:g']);
+      service.reset();
+      expect(service.sequence.get()).toEqual([]);
+      press(service, 'j');
+      expect(log).toEqual(['j']);
+      // a reset pending prefix with a timeout does not fire later
+      press(service, 'g');
+      service.reset();
+      vi.runAllTimers();
+      press(service, 'g');
+      press(service, 'g');
+      expect(log).toEqual(['j', 'g g']);
+    });
+
     test('works across case-sensitive and case-insensitive registrations', () => {
       const { service, log, reg } = setup();
       reg('g', { caseSensitive: true });
