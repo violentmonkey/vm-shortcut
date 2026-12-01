@@ -68,6 +68,42 @@ This is a helper script for Violentmonkey.
    });
    ```
 
+   The keys of a sequence must be pressed within `sequenceTimeout` (500ms by default) of each other, otherwise the sequence is reset.
+
+   A key can be a shortcut on its own and the start of longer sequences at the same time:
+
+   ```js
+   import { register } from '@violentmonkey/shortcut';
+
+   register('g', () => console.log('go'));
+   register('g g', () => console.log('scroll to top'));
+   register('g 1', () => console.log('go to the first item'));
+   ```
+
+   In this case pressing `g` does not fire immediately. Instead the sequence is kept pending, and:
+
+   - if the next key continues a longer sequence (`g g`, `g 1`), that sequence wins and `g` is not fired;
+   - if the next key matches nothing after `g`, `g` is fired first, then the new key is handled as if it was pressed alone (so `g j` fires `g` and then `j`);
+   - if no key is pressed within the timeout, `g` is fired.
+
+   The timeout can be set for the pending shortcut with the `sequenceTimeout` option. Use `Infinity` to wait for the next key forever:
+
+   ```js
+   register('g', showGotoHints, { sequenceTimeout: Infinity });
+   ```
+
+   Shortcuts disabled by a [condition](#condition-syntax) are ignored, so if `g` is disabled it works as a plain prefix of `g g`, and if all `g …` sequences are disabled `g` fires immediately.
+
+   The pending keys are reported by `service.sequence`, which can be used to show hints:
+
+   ```js
+   import { getService } from '@violentmonkey/shortcut';
+
+   getService().sequence.subscribe((keys) => {
+     showHints(keys.length ? keys : null);
+   });
+   ```
+
 1. Handle keys with custom listeners (e.g. use with text editor like TinyMCE):
 
    ```js
@@ -90,6 +126,7 @@ import { KeyboardService } from '@violentmonkey/shortcut';
 const service = new KeyboardService();
 // Or pass options
 const service = new KeyboardService({
+  // Max interval between keys in a sequence in milliseconds, `Infinity` to disable
   sequenceTimeout: 500,
 });
 

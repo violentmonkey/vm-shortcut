@@ -16,6 +16,7 @@ export interface IShortcut {
   callback: () => void;
   enabled: boolean;
   caseSensitive: boolean;
+  sequenceTimeout?: number;
 }
 
 export interface IKeyNode {
@@ -32,10 +33,23 @@ export interface IShortcutConditionCache {
 export interface IShortcutOptions {
   condition?: string;
   caseSensitive: boolean;
+  /**
+   * Only used when this shortcut is also the prefix of a longer sequence,
+   * e.g. `g` while `g g` is registered too. In that case the shortcut is not
+   * fired right away but kept pending, and fired when the next key does not
+   * continue a longer sequence, or after this timeout (in milliseconds).
+   *
+   * Defaults to the service's `sequenceTimeout`.
+   * Pass `Infinity` (or `0`) to wait for the next key without a timeout.
+   */
+  sequenceTimeout?: number;
 }
 
 export interface IShortcutServiceOptions {
-  /** Max timeout between two keys within a sequence. */
+  /**
+   * Max timeout between two keys within a sequence, in milliseconds.
+   * `Infinity` (or `0`) disables the timeout.
+   */
   sequenceTimeout: number;
 }
 

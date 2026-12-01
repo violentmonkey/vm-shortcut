@@ -126,7 +126,7 @@ export class KeyboardService {
     callback: () => void,
     options?: Partial<IShortcutOptions>,
   ) {
-    const { caseSensitive, condition }: IShortcutOptions = {
+    const { caseSensitive, condition, sequenceTimeout }: IShortcutOptions = {
       caseSensitive: false,
       ...options,
     };
@@ -139,6 +139,7 @@ export class KeyboardService {
       callback,
       enabled: false,
       caseSensitive,
+      sequenceTimeout,
     };
     if (condition) this._addCondition(condition);
     this._checkShortcut(item);
@@ -164,6 +165,23 @@ export class KeyboardService {
     }
   }
 
+  /** Call the first enabled shortcut on the node, if any. */
+  private _fire(node: IKeyNode | undefined) {
+    const [shortcut] = node?.shortcuts || [];
+    if (!shortcut) return false;
+    try {
+      shortcut.callback();
+    } catch {
+      // ignore
+    }
+    return true;
+  }
+
+  /**
+   * Handle one key.
+   * Returns 0 if nothing is matched, 1 if a sequence is pending, 2 if a
+   * shortcut is fired.
+   */
   private _handleKeyOnce(keyExps: string[], fromRoot: boolean): 0 | 1 | 2 {
     let cur: IKeyNode | undefined = this._cur;
     if (fromRoot || !cur) {
@@ -171,34 +189,43 @@ export class KeyboardService {
       fromRoot = true;
       cur = this._root;
     }
-    if (cur) {
-      let next: IKeyNode | undefined;
-      for (const key of keyExps) {
-        next = getKeyNode(cur, [key]);
-        if (next) {
-          this.sequence.set([...this.sequence.get(), key]);
-          break;
-        }
+    let next: IKeyNode | undefined;
+    for (const key of keyExps) {
+      next = getKeyNode(cur, [key]);
+      if (next) {
+        this.sequence.set([...this.sequence.get(), key]);
+        break;
       }
-      cur = next;
     }
-    this._cur = cur;
-    const [shortcut] = [...(cur?.shortcuts || [])];
-    if (!fromRoot && !shortcut && !cur?.children.size) {
-      // Nothing is matched with the last key, rematch from root
+    if (!next && !fromRoot) {
+      // Nothing is matched with the last key. If the pending node is a
+      // shortcut itself (e.g. `g` while `g g` exists), fire it now, then
+      // rematch the last key from root.
       this._reset();
+      this._fire(cur);
       return this._handleKeyOnce(keyExps, true);
     }
-    if (shortcut) {
-      try {
-        shortcut.callback();
-      } catch {
-        // ignore
-      }
-      return 2;
+    this._cur = next;
+    if (!next) return 0;
+    if (next.children.size) {
+      // Wait for more keys, even if `next` has its own shortcut
+      return 1;
     }
-    return this._cur ? 1 : 0;
+    this._fire(next);
+    return 2;
   }
+
+  private _getTimeout() {
+    const [pending] = this._cur?.shortcuts || [];
+    const timeout = pending?.sequenceTimeout ?? this.options.sequenceTimeout;
+    return timeout > 0 && Number.isFinite(timeout) ? timeout : 0;
+  }
+
+  private _onTimeout = () => {
+    const cur = this._cur;
+    this._reset();
+    this._fire(cur);
+  };
 
   handleKey = (e: KeyboardEvent) => {
     // Chrome sends a trusted keydown event with no key when choosing from autofill
@@ -244,7 +271,10 @@ export class KeyboardService {
       e.preventDefault();
       if (state === 2) this._reset();
     }
-    this._timer = window.setTimeout(this._reset, this.options.sequenceTimeout);
+    if (this._cur) {
+      const timeout = this._getTimeout();
+      if (timeout) this._timer = window.setTimeout(this._onTimeout, timeout);
+    }
   };
 
   repr() {

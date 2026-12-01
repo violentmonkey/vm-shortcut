@@ -65,6 +65,12 @@
           Case sensitive
         </label>
       </div>
+      <p class="mb-2 text-sm text-gray-500">
+        A key can be both a shortcut and the start of longer sequences, e.g.
+        <kbd class="kbd">g</kbd> with <kbd class="kbd">g g</kbd>: it waits for
+        the next key, fires <kbd class="kbd">g</kbd> if the next key does not
+        continue a sequence or on timeout.
+      </p>
       <textarea
         class="mb-3 block w-full h-[10em] rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none font-mono"
         v-model="shortcuts"
@@ -150,7 +156,9 @@ VM.shortcut.register({{ JSON.stringify(keyExpCS) }}, callback, {
       createApp({
         setup() {
           const shortcuts = ref(`\
+g
 g g
+g 1
 c-a c-b
 a-a a-b
 ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight B A`);
