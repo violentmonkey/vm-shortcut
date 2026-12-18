@@ -202,6 +202,33 @@ describe('KeyboardService', () => {
       expect(log2).toEqual(['g', 'g g']);
     });
 
+    test('consecutive setContext calls evaluate conditions once, lazily', () => {
+      const { service, log, reg } = setup();
+      reg('a', { condition: 'x && !y' });
+      reg('b', { condition: 'y' });
+      const evalSpy = vi.spyOn(
+        service as unknown as { _evalCondition: () => boolean },
+        '_evalCondition',
+      );
+      service.setContext('x', true);
+      service.setContext('y', true);
+      service.setContext('y', false);
+      service.setContext('y', false);
+      // registered while conditions are stale, sharing a cached condition
+      reg('c', { condition: 'x && !y' });
+      expect(evalSpy).not.toHaveBeenCalled();
+      press(service, 'a');
+      press(service, 'b');
+      press(service, 'c');
+      expect(log).toEqual(['a', 'c']);
+      // one evaluation per condition, on the first key only
+      expect(evalSpy).toHaveBeenCalledTimes(2);
+      // setting an unchanged value does not mark the context dirty
+      service.setContext('x', true);
+      press(service, 'a');
+      expect(evalSpy).toHaveBeenCalledTimes(2);
+    });
+
     test('condition change while pending is respected on timeout', () => {
       const { service, log, reg } = setup();
       reg('g', { condition: 'goto' });

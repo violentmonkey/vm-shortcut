@@ -27,6 +27,9 @@ export class KeyboardService {
 
   private _conditionData: { [key: string]: IShortcutConditionCache } = {};
 
+  /** Whether the context changed since conditions were last evaluated. */
+  private _dirty = false;
+
   private _data: IShortcut[] = [];
 
   private _root = createKeyNode();
@@ -166,8 +169,20 @@ export class KeyboardService {
     };
   }
 
+  /**
+   * Set a context value. Conditions are evaluated lazily, once, when they are
+   * needed next, so consecutive calls are cheap.
+   */
   setContext(key: string, value: unknown) {
+    if (this._context[key] === value && key in this._context) return;
     this._context[key] = value;
+    this._dirty = true;
+  }
+
+  /** Evaluate conditions and update shortcuts if the context has changed. */
+  private _flush() {
+    if (!this._dirty) return;
+    this._dirty = false;
     for (const cache of Object.values(this._conditionData)) {
       cache.result = this._evalCondition(cache.value);
     }
@@ -233,6 +248,7 @@ export class KeyboardService {
   }
 
   private _onTimeout = () => {
+    this._flush();
     const cur = this._cur;
     this._reset();
     this._fire(cur);
@@ -242,6 +258,7 @@ export class KeyboardService {
     // Chrome sends a trusted keydown event with no key when choosing from autofill
     if (!e.key || modifiers[e.key.toLowerCase()]) return;
     this._resetTimer();
+    this._flush();
     const keyExps = [
       // case sensitive mode, `e.key` is the character considering Alt/Shift
       buildKey({
@@ -289,6 +306,7 @@ export class KeyboardService {
   };
 
   repr() {
+    this._flush();
     return reprNodeTree(this._root);
   }
 }
